@@ -26,6 +26,7 @@ def cross_module_chain(project_id: str = "") -> dict[str, Any]:
     profiles = store.rows("profile_section")
     bearing = store.rows("bearing_capacity")
     seismic = store.rows("seismic_survey")
+    handovers = store.rows("section_handover")
     param_stats = store.rows("parameter_stat")
     reports = store.rows("survey_report")
     quality = store.rows("quality_check")
@@ -71,6 +72,10 @@ def cross_module_chain(project_id: str = "") -> dict[str, Any]:
         chain["profiles"] = [pf for pf in profiles if pf.get("所属项目") == proj_id]
         chain["seismic_surveys"] = [s for s in seismic
                                     if proj_id in str(s.get("备注说明", ""))]
+        # 区段移交单按所属项目聚合，剖面送审据此引用候选区段
+        chain["section_handovers"] = [
+            h for h in handovers if h.get("所属项目") == proj_id
+        ]
         chain["param_stats"] = [
             ps for ps in param_stats
             if proj_id in str(ps.get("统计范围", ""))
@@ -92,7 +97,7 @@ def cross_module_chain(project_id: str = "") -> dict[str, Any]:
     return {
         "chains": chains,
         "total_projects": len(chains),
-        "modules_linked": 18,
+        "modules_linked": 19,
         "dataflow_description": "project_register → borehole_record → stratum_layer → soil_sample → lab_test → bearing_capacity → survey_report → quality_check → data_archive",
     }
 
@@ -113,6 +118,7 @@ def cross_module_summary() -> dict[str, Any]:
         "soil_sample", "lab_test", "in_situ_test", "rock_sample",
         "groundwater_obs", "drilling_log", "survey_point",
         "profile_section", "bearing_capacity", "seismic_survey",
+        "section_handover",
         "parameter_stat", "survey_report", "quality_check",
         "equipment_calib", "data_archive",
     ]

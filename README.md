@@ -16,7 +16,10 @@
 │   └── vite.config.ts        dev server 配置（open: false）
 ├── backend/                  FastAPI（Python） 后端
 │   ├── app/routers/resource.py  通用查询/导出/登记/动作接口
+│   ├── app/routers/handover.py  批量移交、半径更正、剖面送审接口
 │   ├── app/services/<key>.py    每个模块独立领域逻辑
+│   ├── app/services/section_handover.py  区段移交单纳入/幂等/退回规则
+│   ├── app/services/profile_review.py    送审受理里程、覆盖冲突、待核清单
 │   ├── app/services/base.py     共享服务骨架
 │   └── app/store.py          内存数据仓库与示例数据
 ├── .gitignore
@@ -62,7 +65,8 @@ npm run dev
 | 测绘布点 | `survey_point` | 测点档案 | 测点编号、所属项目、坐标X |
 | 剖面图编绘 | `profile_section` | 剖面资料 | 剖面编号、所属项目、剖面起点 |
 | 承载力分析 | `bearing_capacity` | 分析结果 | 分析对象、持力层深度、承载力特征值 |
-| 物探测试 | `seismic_survey` | 物探数据 | 测线编号、测试方法、测线长度 |
+| 物探测试 | `seismic_survey` | 物探测线 | 测线编号、所属项目、起止里程、有效半径、资料可复核 |
+| 区段移交单 | `section_handover` | 区段移交单 | 移交批次、测线编号、起止里程、有效半径、处理资料 |
 | 参数统计 | `parameter_stat` | 统计成果 | 统计范围、参数名称、样本数量 |
 | 勘察报告 | `survey_report` | 报告编制 | 报告编号、所属项目、报告章节 |
 | 质量审查 | `quality_check` | 审查记录 | 审查对象、审查类型、审查标准 |
@@ -74,3 +78,18 @@ npm run dev
 - 全部模块共享前端工作台和一套资源路由。各模块的业务规则位于 `backend/app/services/`。
 - 列表接口统一返回 `{ items, total, page, size }`，动作接口统一返回 `{ ok, message }`。
 - 状态流转只允许在 `app/services` 里改，路由层不做业务判断。
+
+## 物探测线 → 区段移交 → 剖面送审
+
+物探测线处理完成后，通过 `POST /api/section_handover/batch` 批量移交给剖面编绘，
+每张区段移交单携带测线起止里程、有效半径和处理资料。规则：
+
+- 只有本剖面所属工程、状态为“已处理”的正式测线可纳入；备注提到的其他工程测线
+  仅作参照，登记时直接拒收（返回在 `拒收` 列表）。
+- 同一批次同一条测线重复提交只写入一批候选记录（返回在 `重复` 列表）。
+- 后到测线更正有效半径走 `POST /api/section_handover/{id}/correct-radius`，
+  并同步回写测线；交叠段后到测线优先，不重复计算。
+- 剖面送审 `POST /api/profile_section/{id}/submit-review` 关联移交单，响应同时返回
+  `可受理里程`、`覆盖冲突`（可引用 / 只可出其余部分 / 需要重新核对）和 `待核清单`。
+- 同一地面区段在已提交/已审核剖面中只有一份生效解释，重复引用的里程不受理。
+- 处理资料不可复核的区段进入待核清单、回到物探处理；重新处理后再次送审即可引用新结果。

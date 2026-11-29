@@ -15,6 +15,7 @@ from app.services.survey_point import SurveyPointService
 from app.services.profile_section import ProfileSectionService
 from app.services.bearing_capacity import BearingCapacityService
 from app.services.seismic_survey import SeismicSurveyService
+from app.services.section_handover import SectionHandoverService
 from app.services.parameter_stat import ParameterStatService
 from app.services.survey_report import SurveyReportService
 from app.services.quality_check import QualityCheckService
@@ -35,6 +36,7 @@ SERVICES: dict[str, BaseModuleService] = {
     "profile_section": ProfileSectionService(),
     "bearing_capacity": BearingCapacityService(),
     "seismic_survey": SeismicSurveyService(),
+    "section_handover": SectionHandoverService(),
     "parameter_stat": ParameterStatService(),
     "survey_report": SurveyReportService(),
     "quality_check": QualityCheckService(),
